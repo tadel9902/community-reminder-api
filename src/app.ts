@@ -3,13 +3,15 @@ import Fastify from 'fastify';
 import { PGlite } from '@electric-sql/pglite';
 import { Reminders } from './reminders.ts';
 import { searchNameSchema } from './search-input.ts';
+import { loadProfileVisits, registerProfileVisits } from './profile-visits.ts';
 
 type ScheduleBody = { title: string; scheduledAt: string };
 
 export async function buildApp({
   dataDir,
   clock = () => new Date(),
-}: { dataDir?: string; clock?: () => Date } = {}) {
+  sampleProfiles = false,
+}: { dataDir?: string; clock?: () => Date; sampleProfiles?: boolean } = {}) {
   const schema = await readFile(new URL('../db/schema.sql', import.meta.url), 'utf8');
   const app = Fastify();
   const db = await PGlite.create(dataDir);
@@ -17,6 +19,7 @@ export async function buildApp({
 
   try {
     await db.exec(schema);
+    if (sampleProfiles) await loadProfileVisits(db);
   } catch (error) {
     await app.close();
     throw error;
@@ -68,5 +71,6 @@ export async function buildApp({
   });
 
   app.post('/reminders/dispatch', async () => ({ receipts: await reminders.dispatchDue(clock()) }));
+  if (sampleProfiles) registerProfileVisits(app, db);
   return app;
 }

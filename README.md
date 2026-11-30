@@ -1,6 +1,12 @@
-# Community Reminder API
+# SDY Backend Engineering Portfolio
 
-A standalone backend sample adapted from the scheduled-job workflow I worked on for the SDY community web app. It takes a request to schedule a reminder, stores it in PostgreSQL and records a receipt once the reminder becomes due. PGlite runs PostgreSQL locally, so reviewers can run the demo without a database account or API key.
+This repository shows backend work from the SDY community web app through two runnable flows. The profile-ranking module uses the original PostgreSQL migration with an isolated server adapter. The reminders API adapts the scheduled-job workflow into a local example. PGlite runs PostgreSQL locally with synthetic records.
+
+| Review area | Start here |
+| --- | --- |
+| Profile views and rankings | [Original PostgreSQL migration](db/profile-visits.sql) and [HTTP integration test](test/profile-visits.test.ts) |
+| Job dispatch and retry | [Atomic dispatch query](src/reminders.ts) and [integration test](test/reminders.test.ts) |
+| Search input and database queries | [Original search helper](src/search-input.ts) and [API routes](src/app.ts) |
 
 ## Run locally
 
@@ -14,6 +20,16 @@ npm start
 ```
 
 The API listens on `http://127.0.0.1:3000` and stores demo data in `.demo-data/`. Tests start with a fresh in-memory database.
+
+## Profile view rankings
+
+1. `GET /profiles/rankings` returns a ranked list of the sample profiles by distinct visits over seven Vietnam calendar days.
+2. `POST /profiles/11111111-1111-4111-8111-111111111111/visit-ticket` accepts `{"viewer":"demo-viewer"}` and returns a short-lived signed ticket. The local adapter uses a synthetic viewer ID and a randomly generated signing key.
+3. `POST /profiles/visits` accepts `{"ticket":"<ticket from step 2>"}`. Send it twice to see the first result report `counted: true` and the retry report `counted: false`.
+
+The migration enforces one visit per profile, viewer hash and calendar day. The rankings query joins visit counts with verified profiles and resolves ties deterministically. The migration also limits retention work and restricts direct table and function access to the server role. Tests cover request replay, invalid signatures, the seven-day boundary and access checks.
+
+## Scheduled reminders
 
 | Method and path | Behavior |
 | --- | --- |
@@ -32,7 +48,7 @@ curl -X POST http://127.0.0.1:3000/reminders/dispatch
 curl http://127.0.0.1:3000/reminders
 ```
 
-## How dispatch works
+### How dispatch works
 
 - [The database schema](db/schema.sql) stores timezone-aware timestamps and indexes scheduled reminders for the due query.
 - [The search helper](src/search-input.ts) comes from SDY and is reused here to validate search input and escape literal SQL pattern characters. Both query values are parameterized in the repository code.

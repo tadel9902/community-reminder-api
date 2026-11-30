@@ -8,7 +8,7 @@
   },
   "scripts": {
     "start": "node src/index.ts",
-    "test": "node --test test/reminders.test.ts",
+    "test": "node --test test/*.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
