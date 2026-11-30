@@ -48,3 +48,14 @@ test('validates input and records exactly one receipt for a due reminder', async
     [cancelled.id]: 'cancelled', [due.id]: 'dispatched', [future.id]: 'scheduled',
   });
 });
+
+test('search treats percent and underscore as literal characters', async (t) => {
+  const app = await buildApp();
+  t.after(() => app.close());
+  const exact = await schedule(app, 'Goal 100%_done');
+  await schedule(app, 'Goal 100xydone');
+  const search = await app.inject({ method: 'GET', url: '/reminders?q=100%25_done' });
+  assert.equal(search.statusCode, 200, search.body);
+  assert.deepEqual(search.json<{ id: string }[]>().map(({ id }) => id), [exact.id]);
+  assert.equal((await app.inject({ method: 'GET', url: '/reminders?q=x' })).statusCode, 400);
+});

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { PGlite } from '@electric-sql/pglite';
+import { escapeSearchPattern } from './search-input.ts';
 
 type Reminder = {
   id: string;
@@ -25,10 +26,12 @@ export class Reminders {
     return result.rows[0];
   }
 
-  async list() {
+  async list(search?: string) {
     const result = await this.db.query<Reminder>(
       `SELECT id, title, scheduled_at AS "scheduledAt", status
-       FROM reminders ORDER BY scheduled_at, id LIMIT 50`,
+       FROM reminders WHERE $1::text IS NULL OR title ILIKE $1::text
+       ORDER BY scheduled_at, id LIMIT 50`,
+      [search === undefined ? null : `%${escapeSearchPattern(search)}%`],
     );
     return result.rows;
   }

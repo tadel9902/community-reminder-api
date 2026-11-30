@@ -18,7 +18,7 @@ The API listens on `http://127.0.0.1:3000` and stores demo data in `.demo-data/`
 | Method and path | Behavior |
 | --- | --- |
 | `POST /reminders` | Schedule a reminder with `title` and `scheduledAt`. Use an ISO 8601 timestamp with a timezone. |
-| `GET /reminders` | List up to 50 reminders in scheduled order, including their current statuses. |
+| `GET /reminders` | List up to 50 reminders in scheduled order. Add `?q=agenda` to search by title. |
 | `DELETE /reminders/:id` | Cancel a reminder while it is still scheduled. |
 | `POST /reminders/dispatch` | Process up to 25 due reminders and return simulated delivery receipts. |
 
@@ -35,6 +35,7 @@ curl http://127.0.0.1:3000/reminders
 ## How dispatch works
 
 - [The database schema](db/schema.sql) stores timezone-aware timestamps and indexes scheduled reminders for the due query.
+- [The search helper](src/search-input.ts) comes from SDY and is reused here to validate search input and escape literal SQL pattern characters. Both query values are parameterized in the repository code.
 - [The dispatch query](src/reminders.ts) selects due rows with `FOR UPDATE SKIP LOCKED`. The status change and receipt insert execute in the same SQL statement, so an operation that fails partway cannot leave a dispatched reminder without a receipt. A retry skips reminders already dispatched.
 - [The integration test](test/reminders.test.ts) sends requests through Fastify, checks timezone normalization, runs overlapping dispatch requests and verifies that only the due, active reminder produces a receipt.
 

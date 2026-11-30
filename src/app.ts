@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import Fastify from 'fastify';
 import { PGlite } from '@electric-sql/pglite';
 import { Reminders } from './reminders.ts';
+import { searchNameSchema } from './search-input.ts';
 
 type ScheduleBody = { title: string; scheduledAt: string };
 
@@ -23,7 +24,14 @@ export async function buildApp({
 
   const reminders = new Reminders(db);
 
-  app.get('/reminders', async () => reminders.list());
+  app.get<{ Querystring: { q?: string } }>('/reminders', {
+    schema: { querystring: { type: 'object', properties: { q: { type: 'string' } } } },
+  }, async (request, reply) => {
+    if (request.query.q === undefined) return reminders.list();
+    const query = searchNameSchema.safeParse(request.query.q);
+    if (!query.success) return reply.code(400).send({ error: 'Enter a search of 3–64 characters.' });
+    return reminders.list(query.data);
+  });
 
   app.post<{ Body: ScheduleBody }>('/reminders', {
     schema: {
