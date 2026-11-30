@@ -2,7 +2,7 @@
 
 SDY is a community web app built with TanStack Start and Supabase. Its backend handles administration, player search, account verification, live support, and scheduled clan operations. The tables below map the production features, with links to the code reviewers can run in this repository.
 
-The public checkout currently includes two runnable flows. The profile-ranking flow uses the original PostgreSQL migration with an isolated server adapter. The scheduled-reminder flow adapts the job workflow into a local example. Both use PGlite and synthetic records. Admin CRM and the remaining production modules are documented below as part of the original SDY system.
+The original backend source is in [`sdy-web-backend/`](sdy-web-backend/README.md). It includes all committed SDY Web domain and Supabase integration modules, HTTP routes, server entry points, 51 SQL migrations, the support push Edge Function, and selected original tests. The repository root contains two runnable examples that use PGlite and synthetic records.
 
 | Review area | Start here |
 | --- | --- |
@@ -14,27 +14,27 @@ The public checkout currently includes two runnable flows. The profile-ranking f
 
 | Admin area | Tasks handled by the backend |
 | --- | --- |
-| Live Support sticker library | List available stickers, retrieve a sticker file, upload new library entries, and delete entries. |
-| AutoSkip license keys | Return key statistics, filter and page the key list, generate keys, extend expiry dates, revoke access, and delete keys. |
-| Site-wide announcements | Load the editorial workspace, save drafts, manage image assets, publish immediately or on a schedule, cancel a scheduled release, and enable or disable the active announcement. |
-| HeSai announcements | Run the same announcement workflow in a separate HeSai scope so its drafts, versions, and schedule are independent of site-wide announcements. |
-| Player synchronization | Show sync progress, refresh one player or a batch, manage the scheduled sync, hold or release the manual sync lock, and record execution results. |
-| About profile | Read and update the public profile, skills, and displayed status. |
-| HeSai Bot licensing | List customer licenses with player profile data, add a license, enable or disable it, extend its expiry, remove it, and verify eligibility from the client. |
-| Clan Bot administration | Inspect and save a clan key, enable or disable the integration, verify access, and retrieve clan members. |
+| [Live Support sticker library](sdy-web-backend/src/lib/chat/chat.sticker-library.functions.ts) | List available stickers, retrieve a sticker file, upload new library entries, and delete entries. |
+| [AutoSkip license keys](sdy-web-backend/src/lib/admin/admin-keys.functions.ts) | Return key statistics, filter and page the key list, generate keys, extend expiry dates, revoke access, and delete keys. |
+| [Site-wide announcements](sdy-web-backend/src/lib/announcement/announcement.admin.functions.ts) | Load the editorial workspace, save drafts, manage image assets, publish immediately or on a schedule, cancel a scheduled release, and enable or disable the active announcement. |
+| [HeSai announcements](sdy-web-backend/supabase/migrations/20261017090000_hesai_announcements.sql) | Run the same announcement workflow in a separate HeSai scope so its drafts, versions, and schedule are independent of site-wide announcements. |
+| [Player synchronization](sdy-web-backend/src/lib/admin/admin-sync.server.ts) | Show sync progress, refresh one player or a batch, manage the scheduled sync, hold or release the manual sync lock, and record execution results. |
+| [About profile](sdy-web-backend/src/lib/about/about.functions.ts) | Read and update the public profile, skills, and displayed status. |
+| [HeSai Bot licensing](sdy-web-backend/src/lib/hesai/hesai.server.ts) | List customer licenses with player profile data, add a license, enable or disable it, extend its expiry, remove it, and verify eligibility from the client. |
+| [Clan Bot administration](sdy-web-backend/src/lib/clan-bot/clan-bot.admin.server.ts) | Inspect and save a clan key, enable or disable the integration, verify access, and retrieve clan members. |
 
 ## Other SDY backend workflows
 
 | Area | Tasks handled by the backend |
 | --- | --- |
-| Authentication and roles | Resolve login identifiers, read account information, attach the user's Supabase session, enforce server-side role checks, and protect server mutations with CSRF middleware. |
-| Live Support and push delivery | Create conversations, paginate and send messages, track unread state, load the admin inbox, block or unblock access, and handle requests to remove an old username. Manage device subscriptions, queue push deliveries, and track receipt and display status. |
-| AutoSkip Basic and Premium | Activate and remove access keys, configure clans, verify clan leaders, read member and XP data, collect votes, schedule quests, and record activity. The worker logic handles execution state, retries, and recovery after interruption. |
-| Player search and abuse controls | Search current or previous names, suggest matches, retrieve player details, enforce search budgets, and let admins review abuse reports and apply blocks. The local reminders API reuses the [search-input helper](src/search-input.ts). |
-| Verified player profiles | Issue and verify profile-link challenges, handle transfers and unlinking, manage music and colors, and deliver verification notices. Count unique profile views and rank verified profiles via the [original PostgreSQL migration](db/profile-visits.sql). |
-| Server and database infrastructure | Run TanStack server functions and HTTP routes, integrate Supabase Auth, PostgreSQL, and Storage, enforce row-level access policies, run cron jobs, and process push work in a Supabase Edge Function. |
+| [Authentication and roles](sdy-web-backend/src/integrations/supabase) | Resolve login identifiers, read account information, attach the user's Supabase session, enforce server-side role checks, and protect server mutations with CSRF middleware. |
+| [Live Support and push delivery](sdy-web-backend/src/lib/chat) | Create conversations, paginate and send messages, track unread state, load the admin inbox, block or unblock access, and handle requests to remove an old username. Manage device subscriptions, queue push deliveries, and track receipt and display status. |
+| [AutoSkip Basic and Premium](sdy-web-backend/src/lib/autoskip) | Activate and remove access keys, configure clans, verify clan leaders, read member and XP data, collect votes, schedule quests, and record activity. The worker logic handles execution state, retries, and recovery after interruption. |
+| [Player search](sdy-web-backend/src/lib/search) and [abuse controls](sdy-web-backend/src/lib/search-protection) | Search current or previous names, suggest matches, retrieve player details, enforce search budgets, and let admins review abuse reports and apply blocks. The local reminders API reuses the [search-input helper](src/search-input.ts). |
+| [Verified player profiles](sdy-web-backend/src/lib/profile-music) | Issue and verify profile-link challenges, handle transfers and unlinking, manage music and colors, and deliver verification notices. Count unique profile views and rank verified profiles via the [original PostgreSQL migration](db/profile-visits.sql). |
+| [Server](sdy-web-backend/src/server.ts) and [database infrastructure](sdy-web-backend/supabase) | Run TanStack server functions and HTTP routes, integrate Supabase Auth, PostgreSQL, and Storage, enforce row-level access policies, run cron jobs, and process push work in a Supabase Edge Function. |
 
-Use the runnable flows below to review API validation, database constraints, request replay, permissions, and scheduled work. The local tests exercise those flows with synthetic data.
+Use the [backend review guide](sdy-web-backend/README.md#run-the-backend-tests) to run CRM, support, licensing, and worker tests against the extracted source. The standalone examples below exercise API validation, database constraints, request replay, permissions, and scheduled work.
 
 ## Run locally
 
