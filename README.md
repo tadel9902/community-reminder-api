@@ -1,12 +1,40 @@
 # SDY Backend Engineering Portfolio
 
-This repository shows backend work from the SDY community web app through two runnable flows. The profile-ranking module uses the original PostgreSQL migration with an isolated server adapter. The reminders API adapts the scheduled-job workflow into a local example. PGlite runs PostgreSQL locally with synthetic records.
+SDY is a community web app built with TanStack Start and Supabase. Its backend handles administration, player search, account verification, live support, and scheduled clan operations. The tables below map the production features, with links to the code reviewers can run in this repository.
+
+The public checkout currently includes two runnable flows. The profile-ranking flow uses the original PostgreSQL migration with an isolated server adapter. The scheduled-reminder flow adapts the job workflow into a local example. Both use PGlite and synthetic records. Admin CRM and the remaining production modules are documented below as part of the original SDY system.
 
 | Review area | Start here |
 | --- | --- |
 | Profile views and rankings | [Original PostgreSQL migration](db/profile-visits.sql) and [HTTP integration test](test/profile-visits.test.ts) |
 | Job dispatch and retry | [Atomic dispatch query](src/reminders.ts) and [integration test](test/reminders.test.ts) |
 | Search input and database queries | [Original search helper](src/search-input.ts) and [API routes](src/app.ts) |
+
+## Admin CRM in SDY
+
+| Admin area | Tasks handled by the backend |
+| --- | --- |
+| Live Support sticker library | List available stickers, retrieve a sticker file, upload new library entries, and delete entries. |
+| AutoSkip license keys | Return key statistics, filter and page the key list, generate keys, extend expiry dates, revoke access, and delete keys. |
+| Site-wide announcements | Load the editorial workspace, save drafts, manage image assets, publish immediately or on a schedule, cancel a scheduled release, and enable or disable the active announcement. |
+| HeSai announcements | Run the same announcement workflow in a separate HeSai scope so its drafts, versions, and schedule are independent of site-wide announcements. |
+| Player synchronization | Show sync progress, refresh one player or a batch, manage the scheduled sync, hold or release the manual sync lock, and record execution results. |
+| About profile | Read and update the public profile, skills, and displayed status. |
+| HeSai Bot licensing | List customer licenses with player profile data, add a license, enable or disable it, extend its expiry, remove it, and verify eligibility from the client. |
+| Clan Bot administration | Inspect and save a clan key, enable or disable the integration, verify access, and retrieve clan members. |
+
+## Other SDY backend workflows
+
+| Area | Tasks handled by the backend |
+| --- | --- |
+| Authentication and roles | Resolve login identifiers, read account information, attach the user's Supabase session, enforce server-side role checks, and protect server mutations with CSRF middleware. |
+| Live Support and push delivery | Create conversations, paginate and send messages, track unread state, load the admin inbox, block or unblock access, and handle requests to remove an old username. Manage device subscriptions, queue push deliveries, and track receipt and display status. |
+| AutoSkip Basic and Premium | Activate and remove access keys, configure clans, verify clan leaders, read member and XP data, collect votes, schedule quests, and record activity. The worker logic handles execution state, retries, and recovery after interruption. |
+| Player search and abuse controls | Search current or previous names, suggest matches, retrieve player details, enforce search budgets, and let admins review abuse reports and apply blocks. The local reminders API reuses the [search-input helper](src/search-input.ts). |
+| Verified player profiles | Issue and verify profile-link challenges, handle transfers and unlinking, manage music and colors, and deliver verification notices. Count unique profile views and rank verified profiles via the [original PostgreSQL migration](db/profile-visits.sql). |
+| Server and database infrastructure | Run TanStack server functions and HTTP routes, integrate Supabase Auth, PostgreSQL, and Storage, enforce row-level access policies, run cron jobs, and process push work in a Supabase Edge Function. |
+
+Use the runnable flows below to review API validation, database constraints, request replay, permissions, and scheduled work. The local tests exercise those flows with synthetic data.
 
 ## Run locally
 
@@ -51,7 +79,7 @@ curl http://127.0.0.1:3000/reminders
 ### How dispatch works
 
 - [The database schema](db/schema.sql) stores timezone-aware timestamps and indexes scheduled reminders for the due query.
-- [The search helper](src/search-input.ts) comes from SDY and is reused here to validate search input and escape literal SQL pattern characters. Both query values are parameterized in the repository code.
+- [The search helper](src/search-input.ts) comes from SDY and is reused here to validate search input and escape literal SQL pattern characters. The database query binds search patterns as parameters.
 - [The dispatch query](src/reminders.ts) selects due rows with `FOR UPDATE SKIP LOCKED`. The status change and receipt insert execute in the same SQL statement, so an operation that fails partway cannot leave a dispatched reminder without a receipt. A retry skips reminders already dispatched.
 - [The integration test](test/reminders.test.ts) sends requests through Fastify, checks timezone normalization, runs overlapping dispatch requests and verifies that only the due, active reminder produces a receipt.
 
